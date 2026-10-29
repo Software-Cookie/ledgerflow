@@ -1,0 +1,39 @@
+# One Dockerfile for every Spring Boot service.
+# The jar is built once by Gradle (./gradlew bootJar); this image only packages it, so a multi-arch
+# build (linux/amd64 + linux/arm64 for the Oracle Ampere VM) needs no emulated compilation.
+#
+#   docker buildx build --platform linux/amd64,linux/arm64 --build-arg SERVICE=order-service \
+#       -f deploy/docker/Dockerfile.service -t ghcr.io/<you>/ledgerflow-order-service:1.0.0 .
+
+FROM eclipse-temurin:21-jre-noble AS extract
+ARG SERVICE
+WORKDIR /work
+COPY services/${SERVICE}/build/libs/${SERVICE}.jar app.jar
+RUN java -Djarmode=tools -jar app.jar extract --layers --launcher --destination extracted
+
+FROM eclipse-temurin:21-jre-noble
+ARG SERVICE
+ARG OTEL_AGENT_VERSION=2.33.1
+LABEL org.opencontainers.image.source="https://github.com/ledgerflow/ledgerflow" \
+      org.opencontainers.image.description="LedgerFlow ${SERVICE}"
+
+RUN groupadd --system app && useradd --system --gid app --home /app app
+WORKDIR /app
+
+ADD --chown=app:app https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/v${OTEL_AGENT_VERSION}/opentelemetry-javaagent.jar /otel/opentelemetry-javaagent.jar
+
+# Layers ordered from least to most frequently changing -> better cache hits.
+COPY --from=extract --chown=app:app /work/extracted/dependencies/ ./
+COPY --from=extract --chown=app:app /work/extracted/spring-boot-loader/ ./
+COPY --from=extract --chown=app:app /work/extracted/snapshot-dependencies/ ./
+COPY --from=extract --chown=app:app /work/extracted/application/ ./
+
+USER app
+ENV OTEL_SERVICE_NAME=${SERVICE} \
+    OTEL_TRACES_EXPORTER=otlp \
+    OTEL_METRICS_EXPORTER=none \
+    OTEL_LOGS_EXPORTER=none \
+    JAVA_OPTS="-XX:MaxRAMPercentage=70"
+
+# exec so the JVM is PID 1 and receives SIGTERM for graceful shutdown.
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -javaagent:/otel/opentelemetry-javaagent.jar org.springframework.boot.loader.launch.JarLauncher"]

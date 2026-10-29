@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PostLedgerEntry",
+  "description": "Command: post a balanced journal entry for an order.",
+  "type": "object",
+  "required": [
+    "sagaId",
+    "orderId",
+    "kind",
+    "customerId",
+    "merchantId",
+    "amountMinor",
+    "currency"
+  ],
+  "properties": {
+    "sagaId": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "orderId": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "CAPTURE",
+        "REFUND"
+      ]
+    },
+    "customerId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "merchantId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "amountMinor": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    }
+  }
+}

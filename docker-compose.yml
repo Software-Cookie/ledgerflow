@@ -1,0 +1,185 @@
+# LedgerFlow local stack.
+#
+#   Infra only (run services from Gradle/IDE):   docker compose up -d
+#   Everything (after ./gradlew bootJar):        docker compose --profile apps up -d --build
+#
+# UIs:  web console http://localhost:3000   gateway http://localhost:8080
+#       Redpanda Console http://localhost:8088   Jaeger http://localhost:16686
+#       Grafana http://localhost:3001 (admin/admin)   Prometheus http://localhost:9090
+#       Mailpit http://localhost:8025
+
+x-service: &service
+  profiles: ["apps"]
+  build:
+    context: .
+    dockerfile: deploy/docker/Dockerfile.service
+  restart: unless-stopped
+  depends_on:
+    postgres: { condition: service_healthy }
+    redpanda: { condition: service_healthy }
+  environment: &service-env
+    DB_HOST: postgres
+    DB_USER: ledgerflow
+    DB_PASSWORD: ledgerflow
+    KAFKA_BOOTSTRAP: redpanda:9092
+    SCHEMA_REGISTRY_URL: http://redpanda:8081
+    LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+    OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+    OTEL_METRICS_EXPORTER: none
+    OTEL_LOGS_EXPORTER: none
+    JAVA_OPTS: "-XX:MaxRAMPercentage=70 -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+  mem_limit: 512m
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ledgerflow
+      POSTGRES_PASSWORD: ledgerflow
+      POSTGRES_DB: ledgerflow
+    command: ["postgres", "-c", "max_connections=300"]
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/local/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ledgerflow"]
+      interval: 5s
+      retries: 20
+
+  redpanda:
+    image: redpandadata/redpanda:v25.3.18
+    command:
+      - redpanda
+      - start
+      - --mode=dev-container
+      - --smp=1
+      - --memory=1G
+      - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr=internal://redpanda:9092,external://localhost:19092
+      - --schema-registry-addr=internal://0.0.0.0:8081,external://0.0.0.0:18081
+      - --pandaproxy-addr=internal://0.0.0.0:8082,external://0.0.0.0:18082
+      - --advertise-pandaproxy-addr=internal://redpanda:8082,external://localhost:18082
+    ports: ["19092:19092", "18081:18081", "18082:18082"]
+    volumes: [redpanda:/var/lib/redpanda/data]
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -E 'Healthy:.+true' || exit 1"]
+      interval: 5s
+      retries: 30
+
+  console:
+    image: redpandadata/console:v2.8.17
+    environment:
+      KAFKA_BROKERS: redpanda:9092
+      KAFKA_SCHEMAREGISTRY_ENABLED: "true"
+      KAFKA_SCHEMAREGISTRY_URLS: http://redpanda:8081
+    ports: ["8088:8080"]
+    depends_on:
+      redpanda: { condition: service_healthy }
+
+  redis:
+    image: redis:7.4-alpine
+    ports: ["6379:6379"]
+
+  mailpit:
+    image: axllent/mailpit:v1.32
+    ports: ["1025:1025", "8025:8025"]
+
+  jaeger:
+    image: jaegertracing/jaeger:2.22.0
+    ports: ["16686:16686", "4317:4317", "4318:4318"]
+
+  prometheus:
+    image: prom/prometheus:v3.13.5
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.enable-lifecycle
+    volumes:
+      - ./deploy/local/prometheus:/etc/prometheus:ro
+    ports: ["9090:9090"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+
+  grafana:
+    image: grafana/grafana:13.0.12
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["3001:3000"]
+    depends_on: [prometheus]
+
+  # ---------------- application services (profile: apps) ----------------
+  order-service:
+    <<: *service
+    build: { context: ., dockerfile: deploy/docker/Dockerfile.service, args: { SERVICE: order-service } }
+    environment: { <<: *service-env, OTEL_SERVICE_NAME: order-service }
+    ports: ["8081:8081"]
+
+  inventory-service:
+    <<: *service
+    build: { context: ., dockerfile: deploy/docker/Dockerfile.service, args: { SERVICE: inventory-service } }
+    environment: { <<: *service-env, OTEL_SERVICE_NAME: inventory-service }
+    ports: ["8082:8082"]
+
+  payment-service:
+    <<: *service
+    build: { context: ., dockerfile: deploy/docker/Dockerfile.service, args: { SERVICE: payment-service } }
+    environment:
+      <<: *service-env
+      OTEL_SERVICE_NAME: payment-service
+      PAYMENT_WEBHOOK_URL: http://payment-service:8083/webhooks/provider
+    ports: ["8083:8083"]
+
+  ledger-service:
+    <<: *service
+    build: { context: ., dockerfile: deploy/docker/Dockerfile.service, args: { SERVICE: ledger-service } }
+    environment:
+      <<: *service-env
+      OTEL_SERVICE_NAME: ledger-service
+      ORDER_SERVICE_URL: http://order-service:8081
+      PAYMENT_SERVICE_URL: http://payment-service:8083
+    ports: ["8084:8084"]
+
+  notification-service:
+    <<: *service
+    build: { context: ., dockerfile: deploy/docker/Dockerfile.service, args: { SERVICE: notification-service } }
+    environment: { <<: *service-env, OTEL_SERVICE_NAME: notification-service, MAIL_HOST: mailpit }
+    ports: ["8085:8085"]
+
+  query-service:
+    <<: *service
+    build: { context: ., dockerfile: deploy/docker/Dockerfile.service, args: { SERVICE: query-service } }
+    environment: { <<: *service-env, OTEL_SERVICE_NAME: query-service }
+    ports: ["8086:8086"]
+
+  api-gateway:
+    <<: *service
+    build: { context: ., dockerfile: deploy/docker/Dockerfile.service, args: { SERVICE: api-gateway } }
+    depends_on: [redis]
+    environment:
+      <<: *service-env
+      OTEL_SERVICE_NAME: api-gateway
+      REDIS_HOST: redis
+      ORDER_SERVICE_URL: http://order-service:8081
+      INVENTORY_SERVICE_URL: http://inventory-service:8082
+      PAYMENT_SERVICE_URL: http://payment-service:8083
+      LEDGER_SERVICE_URL: http://ledger-service:8084
+      NOTIFICATION_SERVICE_URL: http://notification-service:8085
+      QUERY_SERVICE_URL: http://query-service:8086
+    ports: ["8080:8080"]
+
+  web:
+    profiles: ["apps"]
+    build: { context: web, dockerfile: Dockerfile }
+    environment:
+      GATEWAY_URL: http://api-gateway:8080
+    ports: ["3000:8080"]
+    depends_on: [api-gateway]
+
+volumes:
+  pgdata:
+  redpanda:

@@ -1,0 +1,33 @@
+# Gradle / Java
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+*.class
+*.log
+hs_err_pid*
+
+# IDE
+.idea/
+*.iml
+.vscode/
+!.vscode/extensions.json
+.classpath
+.project
+.settings/
+bin/
+out/
+
+# Node / web
+node_modules/
+web/dist/
+docs/guide/.build/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets (never commit real values)
+.env
+*.pem
+deploy/helm/ledgerflow/values-secret*.yaml
+loadtest/results/*.raw.json
