@@ -1,0 +1,73 @@
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+spring:
+  application:
+    name: api-gateway
+  main:
+    web-application-type: reactive
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 500ms
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 3000
+            response-timeout: 30s
+
+ledgerflow:
+  gateway:
+    # Dev-only secret. Production injects LEDGERFLOW_GATEWAY_JWT_SECRET from a Kubernetes Secret.
+    jwt-secret: ${LEDGERFLOW_GATEWAY_JWT_SECRET:dev-only-change-me-0123456789abcdef0123456789}
+    token-ttl: PT2H
+    rate-limit:
+      replenish-rate: ${RATE_LIMIT_REPLENISH:50}
+      burst-capacity: ${RATE_LIMIT_BURST:100}
+    cors-origins:
+      - http://localhost:5173
+      - http://localhost:3000
+    services:
+      order: ${ORDER_SERVICE_URL:http://localhost:8081}
+      inventory: ${INVENTORY_SERVICE_URL:http://localhost:8082}
+      payment: ${PAYMENT_SERVICE_URL:http://localhost:8083}
+      ledger: ${LEDGER_SERVICE_URL:http://localhost:8084}
+      notification: ${NOTIFICATION_SERVICE_URL:http://localhost:8085}
+      query: ${QUERY_SERVICE_URL:http://localhost:8086}
+    # Demo users (passwords: alice/password, bob/password, admin/admin). BCrypt hashes, never plain text.
+    users:
+      - username: alice
+        password-hash: "{bcrypt}$2a$10$OmoZ/3teCoxdyrmEwp85Y.HrQEgTuspvn1jVniXZlqyBb80C.6l/y"
+        customer-id: alice
+        email: alice@example.com
+        roles: [CUSTOMER]
+      - username: bob
+        password-hash: "{bcrypt}$2a$10$OmoZ/3teCoxdyrmEwp85Y.HrQEgTuspvn1jVniXZlqyBb80C.6l/y"
+        customer-id: bob
+        email: bob@example.com
+        roles: [CUSTOMER]
+      - username: admin
+        password-hash: "{bcrypt}$2a$10$2X.CnSR6skAFQziqD7iKbeXegkPHpDXsGnWEOFwPjwijF7D/Ny1Xu"
+        customer-id: admin
+        email: ops@example.com
+        roles: [CUSTOMER, ADMIN]
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  health:
+    redis:
+      enabled: false
+  metrics:
+    tags:
+      application: ${spring.application.name}
