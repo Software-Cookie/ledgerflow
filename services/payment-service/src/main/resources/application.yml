@@ -1,0 +1,67 @@
+server:
+  port: ${SERVER_PORT:8083}
+  shutdown: graceful
+
+spring:
+  application:
+    name: payment-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:payments}
+    username: ${DB_USER:ledgerflow}
+    password: ${DB_PASSWORD:ledgerflow}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:12}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    locations: classpath:db/migration/payment,classpath:db/outbox,classpath:db/inbox
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:19092}
+  mvc:
+    problemdetails:
+      enabled: true
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+ledgerflow:
+  outbox:
+    schema-registry:
+      url: ${SCHEMA_REGISTRY_URL:}
+  consumer:
+    topics: ledgerflow.payment.commands
+  payment:
+    webhook-tolerance: PT5M
+    reconcile-processing-after: PT10S
+  provider:
+    failure-percent: ${PROVIDER_FAILURE_PERCENT:0}
+    timeout-percent: ${PROVIDER_TIMEOUT_PERCENT:0}
+    async-percent: ${PROVIDER_ASYNC_PERCENT:0}
+    duplicate-webhooks: ${PROVIDER_DUPLICATE_WEBHOOKS:1}
+    latency-ms: ${PROVIDER_LATENCY_MS:20}
+    async-delay-ms: ${PROVIDER_ASYNC_DELAY_MS:1500}
+    webhook-url: ${PAYMENT_WEBHOOK_URL:http://localhost:8083/webhooks/provider}
+    webhook-secret: ${PAYMENT_WEBHOOK_SECRET:whsec_dev_only_change_me}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
+logging:
+  level:
+    org.apache.kafka: warn

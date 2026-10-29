@@ -21,4 +21,15 @@ public interface EventHandler {
     default boolean useInbox() {
         return true;
     }
+
+    /**
+     * {@code true} (default): the dispatcher opens one transaction around inbox insert + {@link #handle}.
+     * {@code false}: the handler manages its own transactions, e.g. to call an external system (a payment
+     * provider) <em>between</em> two short transactions instead of holding a DB transaction open during a slow
+     * remote call. Such a handler must record the inbox row itself ({@link Inbox#markProcessed}) in its final
+     * transaction and must be safe to re-run from the start.
+     */
+    default boolean transactional() {
+        return true;
+    }
 }

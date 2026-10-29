@@ -86,6 +86,13 @@ public class EventDispatcher {
     private Outcome runWithConflictRetries(EventHandler handler, EventEnvelope event) {
         for (int attempt = 1; ; attempt++) {
             try {
+                if (!handler.transactional()) {
+                    if (handler.useInbox() && inbox.wasProcessed(consumer, event.eventId())) {
+                        return Outcome.DUPLICATE;
+                    }
+                    handler.handle(event);
+                    return Outcome.PROCESSED;
+                }
                 Outcome outcome = tx.execute(status -> {
                     if (handler.useInbox() && !inbox.markProcessed(consumer, event.eventId(), event.eventType())) {
                         return Outcome.DUPLICATE;
