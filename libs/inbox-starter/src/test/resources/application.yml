@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: inbox-test
+  flyway:
+    locations: classpath:db/inbox,classpath:db/testapp
+ledgerflow:
+  consumer:
+    topics: ledgerflow.inventory.events
+    retry-delays: 300ms,600ms,900ms
+logging:
+  level:
+    org.apache.kafka: warn
+    org.springframework.kafka: warn
