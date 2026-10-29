@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: outbox-test
+  flyway:
+    locations: classpath:db/outbox,classpath:db/testapp
+ledgerflow:
+  outbox:
+    relay:
+      enabled: false
+      send-timeout: 5s
+logging:
+  level:
+    org.apache.kafka: warn
