@@ -76,7 +76,7 @@ public class PaymentCommandHandler implements EventHandler {
         if (step == PaymentService.RefundStep.NEEDS_PROVIDER_REFUND) {
             Payment p = payments.findByOrderId(cmd.orderId()).orElseThrow();
             provider.refund(p.refundKey(), p.getProviderChargeId(), p.getAmountMinor());
-            service.completeRefund(cmd.orderId(), consumer, event);
+            service.completeRefund(cmd.orderId(), cmd.sagaId(), consumer, event);
         }
     }
 }

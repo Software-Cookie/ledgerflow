@@ -74,8 +74,12 @@ public abstract class PaymentTestBase {
     }
 
     protected void sendCommand(String type, UUID order, Object payload) {
+        sendCommand(type, order, payload, UUID.randomUUID());
+    }
+
+    protected void sendCommand(String type, UUID order, Object payload, UUID saga) {
         String json = EventJson.write(new EventEnvelope(UUID.randomUUID(), type, 1, "Order", order.toString(), 0,
-                Instant.now(), UUID.randomUUID().toString(), null, EventJson.mapper().valueToTree(payload)));
+                Instant.now(), saga.toString(), null, EventJson.mapper().valueToTree(payload)));
         KafkaTestSupport.send(bootstrap(), Topics.PAYMENT_COMMANDS, order.toString(), json, Map.of());
     }
 

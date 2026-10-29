@@ -1,0 +1,62 @@
+# Alerts on symptoms that matter to money, not on CPU. Each one has a runbook entry in docs/guide.
+groups:
+  - name: ledgerflow-correctness
+    rules:
+      - alert: ReconciliationDiscrepancies
+        expr: max(ledgerflow_reconciliation_discrepancies) > 0
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: "Reconciliation found {{ $value }} discrepancies"
+          description: "Orders, payments and the ledger disagree. Open Ledger > Reconciliation in the console."
+
+      - alert: SagaNeedsManualReview
+        expr: max by (application) (ledgerflow_saga_instances{state="FAILED"}) > 0
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: "A saga failed after an irreversible step"
+          description: "A refund moved money but a later step was rejected. Needs a human."
+
+  - name: ledgerflow-flow
+    rules:
+      - alert: OutboxLagHigh
+        expr: max by (application) (ledgerflow_outbox_lag_seconds) > 30
+        for: 2m
+        labels: { severity: warn }
+        annotations:
+          summary: "{{ $labels.application }}: oldest unpublished event is {{ $value }}s old"
+          description: "The outbox relay cannot publish (Kafka down or relay stuck). Events are safe in Postgres but sagas are paused."
+
+      - alert: ConsumerLagHigh
+        expr: max by (application) (kafka_consumer_fetch_manager_records_lag_max) > 1000
+        for: 5m
+        labels: { severity: warn }
+        annotations:
+          summary: "{{ $labels.application }} is {{ $value }} records behind"
+          description: "Consumers are not keeping up. Scale the service (partitions allow up to 6 consumers per group)."
+
+      - alert: DeadLettersGrowing
+        expr: increase(ledgerflow_consumer_dead_lettered_total[15m]) > 0
+        labels: { severity: warn }
+        annotations:
+          summary: "{{ $labels.consumer }} dead-lettered {{ $value }} messages in 15 min"
+          description: "Inspect them in Operations > Dead letters, fix the cause, replay."
+
+      - alert: CompensationRateHigh
+        expr: |
+          sum(rate(ledgerflow_saga_compensations_total[10m]))
+            / clamp_min(sum(rate(ledgerflow_orders_created_total[10m])), 0.001) > 0.2
+        for: 10m
+        labels: { severity: warn }
+        annotations:
+          summary: "More than 20% of orders are being compensated"
+          description: "Usually the payment provider is declining or timing out. Check provider status."
+
+      - alert: SagaLatencyHigh
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(ledgerflow_saga_duration_seconds_bucket{outcome="completed"}[10m]))) > 5
+        for: 10m
+        labels: { severity: warn }
+        annotations:
+          summary: "p95 order completion is {{ $value }}s"

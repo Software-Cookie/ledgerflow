@@ -1,0 +1,33 @@
+# Oracle Cloud Always Free Ampere A1 VM (4 OCPU / 24 GB) running single-node k3s.
+# Install:  helm upgrade --install ledgerflow deploy/helm/ledgerflow -n ledgerflow -f deploy/helm/ledgerflow/values-prod.yaml \
+#             --set image.owner=<github-user> --set image.tag=<git tag>
+
+image:
+  owner: your-github-user
+  pullPolicy: IfNotPresent
+
+secrets:
+  create: false
+  existingSecret: ledgerflow-secrets   # created by deploy/k3s/create-secrets.sh, never committed
+
+ingress:
+  enabled: true
+  host: ledgerflow.duckdns.org
+  grafanaHost: ledgerflow-grafana.duckdns.org
+  jaegerHost: ledgerflow-jaeger.duckdns.org
+  tls: true
+  clusterIssuer: letsencrypt-prod
+  jaegerBasicAuth: ""                  # set with --set-string ingress.jaegerBasicAuth="$(htpasswd -nb ops '...')"
+
+certManager:
+  createIssuer: true
+  email: you@example.com
+
+postgres:
+  storage: 20Gi
+redpanda:
+  storage: 20Gi
+observability:
+  prometheus:
+    retention: 15d
+    storage: 10Gi

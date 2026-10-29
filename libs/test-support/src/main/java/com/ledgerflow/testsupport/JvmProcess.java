@@ -33,9 +33,14 @@ public final class JvmProcess implements AutoCloseable {
         this.command = command;
     }
 
+    /** Fast start-up flags (C1 only): right for crash tests, wrong for benchmarks. */
+    public static final List<String> FAST_START = List.of("-Xmx384m", "-XX:TieredStopAtLevel=1");
+    /** Full JIT: use when measuring throughput or latency. */
+    public static final List<String> PERFORMANCE = List.of("-Xmx512m", "-XX:+UseG1GC");
+
     /** Launches {@code mainClass} using the current test classpath. */
     public static JvmProcess ofMainClass(String name, String mainClass, Map<String, String> systemProperties) {
-        List<String> cmd = baseCommand(systemProperties);
+        List<String> cmd = baseCommand(FAST_START, systemProperties);
         cmd.add("-cp");
         cmd.add(System.getProperty("java.class.path"));
         cmd.add(mainClass);
@@ -44,17 +49,20 @@ public final class JvmProcess implements AutoCloseable {
 
     /** Launches an executable jar (Spring Boot fat jar). */
     public static JvmProcess ofJar(String name, File jar, Map<String, String> systemProperties) {
-        List<String> cmd = baseCommand(systemProperties);
+        return ofJar(name, jar, PERFORMANCE, systemProperties);
+    }
+
+    public static JvmProcess ofJar(String name, File jar, List<String> jvmArgs, Map<String, String> systemProperties) {
+        List<String> cmd = baseCommand(jvmArgs, systemProperties);
         cmd.add("-jar");
         cmd.add(jar.getAbsolutePath());
         return new JvmProcess(name, cmd);
     }
 
-    private static List<String> baseCommand(Map<String, String> systemProperties) {
+    private static List<String> baseCommand(List<String> jvmArgs, Map<String, String> systemProperties) {
         List<String> cmd = new ArrayList<>();
         cmd.add(System.getProperty("java.home") + File.separator + "bin" + File.separator + "java");
-        cmd.add("-Xmx384m");
-        cmd.add("-XX:TieredStopAtLevel=1");
+        cmd.addAll(jvmArgs);
         cmd.add("-Duser.timezone=UTC");
         systemProperties.forEach((k, v) -> cmd.add("-D" + k + "=" + v));
         return cmd;

@@ -1,0 +1,142 @@
+# Default values: a complete, self-contained install (data stores inside the cluster).
+# Production overrides live in values-prod.yaml.
+
+image:
+  registry: ghcr.io
+  owner: your-github-user        # images: ghcr.io/<owner>/ledgerflow-<service>:<tag>
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Secrets: either let the chart create them (dev) or point to one you created yourself (prod).
+secrets:
+  create: true
+  existingSecret: ""
+  dbPassword: ledgerflow
+  jwtSecret: dev-only-change-me-0123456789abcdef0123456789
+  webhookSecret: whsec_dev_only_change_me
+  grafanaPassword: admin
+
+javaOpts: "-XX:MaxRAMPercentage=70 -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError"
+
+# Environment shared by every Java service.
+commonEnv:
+  LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+  OTEL_TRACES_EXPORTER: otlp
+  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+  OTEL_METRICS_EXPORTER: none
+  OTEL_LOGS_EXPORTER: none
+
+# One entry per microservice. port = container port; db = database name (null for the gateway).
+services:
+  api-gateway:
+    port: 8080
+    db: null
+    replicas: 1
+    resources: { requests: { cpu: 150m, memory: 384Mi }, limits: { cpu: "1", memory: 512Mi } }
+    hpa: { enabled: true, minReplicas: 1, maxReplicas: 3, targetCPU: 70 }
+    env: {}
+  order-service:
+    port: 8081
+    db: orders
+    replicas: 1
+    resources: { requests: { cpu: 150m, memory: 448Mi }, limits: { cpu: "1", memory: 640Mi } }
+    hpa: { enabled: true, minReplicas: 1, maxReplicas: 3, targetCPU: 70 }
+    env: {}
+  inventory-service:
+    port: 8082
+    db: inventory
+    replicas: 1
+    resources: { requests: { cpu: 100m, memory: 448Mi }, limits: { cpu: "1", memory: 640Mi } }
+    hpa: { enabled: false }
+    env: {}
+  payment-service:
+    port: 8083
+    db: payments
+    replicas: 1
+    resources: { requests: { cpu: 100m, memory: 448Mi }, limits: { cpu: "1", memory: 640Mi } }
+    hpa: { enabled: false }
+    env:
+      PROVIDER_DUPLICATE_WEBHOOKS: "1"
+  ledger-service:
+    port: 8084
+    db: ledger
+    replicas: 1
+    resources: { requests: { cpu: 100m, memory: 448Mi }, limits: { cpu: "1", memory: 640Mi } }
+    hpa: { enabled: false }
+    env:
+      RECONCILIATION_INTERVAL: PT5M
+  notification-service:
+    port: 8085
+    db: notifications
+    replicas: 1
+    resources: { requests: { cpu: 50m, memory: 384Mi }, limits: { cpu: 500m, memory: 512Mi } }
+    hpa: { enabled: false }
+    env: {}
+  query-service:
+    port: 8086
+    db: query
+    replicas: 1
+    resources: { requests: { cpu: 50m, memory: 384Mi }, limits: { cpu: 500m, memory: 512Mi } }
+    hpa: { enabled: false }
+    env: {}
+
+web:
+  enabled: true
+  resources: { requests: { cpu: 20m, memory: 32Mi }, limits: { cpu: 200m, memory: 64Mi } }
+
+postgres:
+  enabled: true
+  image: postgres:16-alpine
+  storage: 8Gi
+  storageClass: local-path      # k3s built-in provisioner
+  resources: { requests: { cpu: 200m, memory: 512Mi }, limits: { cpu: "2", memory: 1536Mi } }
+
+redpanda:
+  enabled: true
+  image: redpandadata/redpanda:v25.3.18
+  storage: 8Gi
+  storageClass: local-path
+  memory: 1G                    # redpanda --memory
+  resources: { requests: { cpu: 300m, memory: 1280Mi }, limits: { cpu: "2", memory: 1536Mi } }
+
+redis:
+  enabled: true
+  image: redis:7.4-alpine
+  resources: { requests: { cpu: 20m, memory: 32Mi }, limits: { cpu: 200m, memory: 128Mi } }
+
+mailpit:
+  enabled: true
+  image: axllent/mailpit:v1.32
+
+observability:
+  enabled: true
+  jaeger:
+    image: jaegertracing/jaeger:2.22.0
+    resources: { requests: { cpu: 50m, memory: 256Mi }, limits: { cpu: 500m, memory: 512Mi } }
+  prometheus:
+    image: prom/prometheus:v3.13.5
+    retention: 7d
+    storage: 5Gi
+    resources: { requests: { cpu: 100m, memory: 384Mi }, limits: { cpu: "1", memory: 768Mi } }
+  grafana:
+    image: grafana/grafana:13.0.12
+    resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { cpu: 500m, memory: 256Mi } }
+
+ingress:
+  enabled: false
+  className: traefik
+  host: ledgerflow.example.com          # web console + /api
+  grafanaHost: grafana.ledgerflow.example.com
+  jaegerHost: jaeger.ledgerflow.example.com
+  tls: true
+  clusterIssuer: letsencrypt-prod
+  # htpasswd line for Jaeger basic auth (Jaeger UI has no login of its own): htpasswd -nb ops 'password'
+  jaegerBasicAuth: ""
+
+certManager:
+  createIssuer: false
+  email: you@example.com
+
+networkPolicy:
+  enabled: true

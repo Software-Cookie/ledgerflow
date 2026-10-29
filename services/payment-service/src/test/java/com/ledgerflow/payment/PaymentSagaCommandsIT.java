@@ -88,6 +88,22 @@ class PaymentSagaCommandsIT extends PaymentTestBase {
         assertThat(payments.findByOrderId(order).orElseThrow().getStatus()).isEqualTo(Payment.Status.REFUNDED);
     }
 
+    /** Regression: a refund saga is a different saga than the charge saga; its reply must correlate to it. */
+    @Test
+    void repliesCorrelateToTheSagaThatSentTheCommand() {
+        UUID order = UUID.randomUUID();
+        UUID chargeSaga = UUID.randomUUID();
+        UUID refundSaga = UUID.randomUUID();
+        sendCommand("ChargePayment", order, new ChargePayment(chargeSaga, order, "kim", 1_500, "USD"), chargeSaga);
+        EventEnvelope charged = awaitReplies(order, 1, Duration.ofSeconds(30)).get(0);
+        assertThat(charged.correlationId()).isEqualTo(chargeSaga.toString());
+
+        sendCommand("RefundPayment", order, new RefundPayment(refundSaga, order, "customer refund"), refundSaga);
+        EventEnvelope refunded = awaitReplies(order, 1, Duration.ofSeconds(30)).get(0);
+        assertThat(refunded.correlationId()).isEqualTo(refundSaga.toString());
+        assertThat(refunded.payloadAs(PaymentRefunded.class).sagaId()).isEqualTo(refundSaga);
+    }
+
     @Test
     void refundBeforeChargeLeavesATombstoneAndTheLateChargeIsRefused() {
         UUID order = UUID.randomUUID();

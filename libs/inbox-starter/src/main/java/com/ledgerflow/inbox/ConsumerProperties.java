@@ -17,7 +17,7 @@ public class ConsumerProperties {
     /** Topics to consume. */
     private List<String> topics = new ArrayList<>();
     /** Listener threads for the main topics (keep at or below the partition count). */
-    private int concurrency = 3;
+    private int concurrency = 6;
     /** Delay before each retry level; after the last one the message goes to the DLQ. */
     private List<Duration> retryDelays = new ArrayList<>(List.of(Duration.ofSeconds(1), Duration.ofSeconds(10), Duration.ofSeconds(60)));
     private int retryTopicPartitions = 3;

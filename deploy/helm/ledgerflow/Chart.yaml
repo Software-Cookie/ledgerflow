@@ -1,0 +1,7 @@
+apiVersion: v2
+name: ledgerflow
+description: LedgerFlow event-driven payments platform (services, data stores, observability) for k3s.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords: [payments, saga, kafka, redpanda, outbox, cqrs]

@@ -71,7 +71,7 @@ public class PaymentService {
         boolean wasFinal = payment.isFinal();
         boolean transitioned = charge != null && apply(payment, charge);
         if (transitioned || wasFinal) {
-            publish(payment, chargeAnswer(payment), cause.eventId().toString());
+            publish(payment, chargeAnswer(payment, sagaOf(cause, payment)), cause.eventId().toString(), sagaOf(cause, payment));
         }
         return true;
     }
@@ -94,7 +94,7 @@ public class PaymentService {
         Payment payment = locked.get();
         boolean changed = apply(payment, charge);
         if (changed) {
-            publish(payment, chargeAnswer(payment), causationId);
+            publish(payment, chargeAnswer(payment, payment.getSagaId()), causationId, payment.getSagaId());
         }
         return changed;
     }
@@ -116,13 +116,13 @@ public class PaymentService {
             return RefundStep.DUPLICATE;
         }
         Payment payment = locked.orElseGet(() -> payments.saveAndFlush(Payment.cancelledTombstone(orderId, sagaId, reason)));
-        publish(payment, refundAnswer(payment), cause.eventId().toString());
+        publish(payment, refundAnswer(payment, sagaId), cause.eventId().toString(), sagaId);
         return RefundStep.ANSWERED;
     }
 
     /** tx 2 of a refund, after the provider refunded. */
     @Transactional
-    public boolean completeRefund(UUID orderId, String consumer, EventEnvelope cause) {
+    public boolean completeRefund(UUID orderId, UUID sagaId, String consumer, EventEnvelope cause) {
         if (!inbox.markProcessed(consumer, cause.eventId(), cause.eventType())) {
             return false;
         }
@@ -132,7 +132,7 @@ public class PaymentService {
             payments.saveAndFlush(payment);
             meters.counter("ledgerflow.payment.refunds").increment();
         }
-        publish(payment, refundAnswer(payment), cause.eventId().toString());
+        publish(payment, refundAnswer(payment, sagaId), cause.eventId().toString(), sagaId);
         return true;
     }
 
@@ -157,32 +157,43 @@ public class PaymentService {
     }
 
     /** Answer to a ChargePayment command for the payment's current state (null while PROCESSING). */
-    static Object chargeAnswer(Payment p) {
+    static Object chargeAnswer(Payment p, UUID saga) {
         return switch (p.getStatus()) {
-            case SUCCEEDED -> new PaymentSucceeded(p.getSagaId(), p.getOrderId(), p.getId(), p.getProviderChargeId(),
+            case SUCCEEDED -> new PaymentSucceeded(saga, p.getOrderId(), p.getId(), p.getProviderChargeId(),
                     p.getAmountMinor(), p.getCurrency());
-            case FAILED -> new PaymentFailed(p.getSagaId(), p.getOrderId(), p.getFailureReason());
-            case CANCELLED -> new PaymentFailed(p.getSagaId(), p.getOrderId(), "PAYMENT_CANCELLED");
-            case REFUNDED -> new PaymentFailed(p.getSagaId(), p.getOrderId(), "PAYMENT_ALREADY_REFUNDED");
+            case FAILED -> new PaymentFailed(saga, p.getOrderId(), p.getFailureReason());
+            case CANCELLED -> new PaymentFailed(saga, p.getOrderId(), "PAYMENT_CANCELLED");
+            case REFUNDED -> new PaymentFailed(saga, p.getOrderId(), "PAYMENT_ALREADY_REFUNDED");
             case PROCESSING -> null;
         };
     }
 
     /** Answer to a RefundPayment command: always a PaymentRefunded, with 0 when no money had moved. */
-    static Object refundAnswer(Payment p) {
+    static Object refundAnswer(Payment p, UUID saga) {
         return switch (p.getStatus()) {
-            case REFUNDED -> new PaymentRefunded(p.getSagaId(), p.getOrderId(), p.getId(), p.getRefundedMinor(), p.getCurrency());
-            case FAILED -> new PaymentRefunded(p.getSagaId(), p.getOrderId(), p.getId(), 0, p.getCurrency());
-            case CANCELLED -> new PaymentRefunded(p.getSagaId(), p.getOrderId(), null, 0, null);
+            case REFUNDED -> new PaymentRefunded(saga, p.getOrderId(), p.getId(), p.getRefundedMinor(), p.getCurrency());
+            case FAILED -> new PaymentRefunded(saga, p.getOrderId(), p.getId(), 0, p.getCurrency());
+            case CANCELLED -> new PaymentRefunded(saga, p.getOrderId(), null, 0, null);
             case SUCCEEDED, PROCESSING -> null;
         };
     }
 
-    private void publish(Payment p, Object payload, String causationId) {
+    /**
+     * Replies are correlated to the saga that SENT the command being answered (a refund saga is a different saga
+     * from the charge saga). Only webhook/reconciler settlements answer the saga stored on the payment.
+     */
+    private void publish(Payment p, Object payload, String causationId, UUID saga) {
         if (payload == null || p.getSource() != Payment.Source.ORDER) {
             return; // API payments have no saga waiting for an answer
         }
-        outbox.publish("Payment", p.getOrderId().toString(), 0, payload,
-                p.getSagaId() == null ? null : p.getSagaId().toString(), causationId);
+        outbox.publish("Payment", p.getOrderId().toString(), 0, payload, saga == null ? null : saga.toString(), causationId);
+    }
+
+    private static UUID sagaOf(EventEnvelope cause, Payment p) {
+        try {
+            return cause.correlationId() == null ? p.getSagaId() : UUID.fromString(cause.correlationId());
+        } catch (IllegalArgumentException e) {
+            return p.getSagaId();
+        }
     }
 }

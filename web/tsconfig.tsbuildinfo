@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/api.ts","./src/main.tsx","./src/money.ts","./src/components/sagatrack.tsx","./src/components/statuschip.tsx","./src/pages/ledger.tsx","./src/pages/login.tsx","./src/pages/operations.tsx","./src/pages/orderdetail.tsx","./src/pages/orders.tsx","./src/pages/shop.tsx"],"version":"5.6.3"}
