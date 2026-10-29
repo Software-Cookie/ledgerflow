@@ -54,6 +54,11 @@ public class ConsumerContainers implements SmartLifecycle {
         if (running) {
             return;
         }
+        if (!properties.isListenersEnabled()) {
+            running = true;
+            log.info("Consumer '{}': listeners disabled by configuration", consumer);
+            return;
+        }
         if (!properties.getTopics().isEmpty()) {
             containers.add(container(consumer + "-main", consumer, properties.getConcurrency(),
                     processor::onMain, properties.getTopics().toArray(String[]::new)));

@@ -78,6 +78,10 @@ public class InboxAutoConfiguration {
         config.putIfAbsent(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
         config.putIfAbsent(ConsumerConfig.MAX_POLL_RECORDS_CONFIG, 100);
         config.put(ConsumerConfig.ISOLATION_LEVEL_CONFIG, "read_committed");
+        // A killed pod keeps its partitions until the broker notices it is gone. 10 s instead of the 45 s default
+        // makes failover (and chaos tests) fast; heartbeats every 3 s keep healthy consumers in the group.
+        config.putIfAbsent(ConsumerConfig.SESSION_TIMEOUT_MS_CONFIG, 10_000);
+        config.putIfAbsent(ConsumerConfig.HEARTBEAT_INTERVAL_MS_CONFIG, 3_000);
         DefaultKafkaConsumerFactory<String, String> factory = new DefaultKafkaConsumerFactory<>(config);
         MeterRegistry registry = meters.getIfAvailable();
         if (registry != null) {

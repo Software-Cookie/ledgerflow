@@ -71,7 +71,7 @@ public final class JvmProcess implements AutoCloseable {
                 String line;
                 while ((line = r.readLine()) != null) {
                     output.add(line);
-                    if (Boolean.getBoolean("ledgerflow.test.showChildOutput")) {
+                    if (Boolean.getBoolean("ledgerflow.test.showChildOutput") || "true".equals(System.getenv("LEDGERFLOW_SHOW_CHILD_OUTPUT"))) {
                         System.out.println("[" + name + "] " + line);
                     }
                 }

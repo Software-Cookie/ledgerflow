@@ -1,0 +1,60 @@
+server:
+  port: ${SERVER_PORT:8081}
+  shutdown: graceful
+
+spring:
+  application:
+    name: order-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:orders}
+    username: ${DB_USER:ledgerflow}
+    password: ${DB_PASSWORD:ledgerflow}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:12}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    locations: classpath:db/migration/order,classpath:db/outbox,classpath:db/inbox
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:19092}
+  mvc:
+    problemdetails:
+      enabled: true
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+ledgerflow:
+  outbox:
+    schema-registry:
+      url: ${SCHEMA_REGISTRY_URL:}
+  consumer:
+    topics: ledgerflow.inventory.events,ledgerflow.payment.events,ledgerflow.ledger.events
+  saga:
+    reserve-timeout: ${SAGA_RESERVE_TIMEOUT:PT15S}
+    charge-timeout: ${SAGA_CHARGE_TIMEOUT:PT30S}
+    ledger-timeout: ${SAGA_LEDGER_TIMEOUT:PT15S}
+    max-attempts: ${SAGA_MAX_ATTEMPTS:3}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
+logging:
+  level:
+    org.apache.kafka: warn

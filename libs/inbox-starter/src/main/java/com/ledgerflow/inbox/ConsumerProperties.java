@@ -10,6 +10,8 @@ import java.util.List;
 public class ConsumerProperties {
 
     private boolean enabled = true;
+    /** Start the Kafka listener containers. Tests can switch them off and feed the dispatcher directly. */
+    private boolean listenersEnabled = true;
     /** Logical consumer name: consumer group, inbox key, retry/DLQ topic names. Defaults to the app name. */
     private String name;
     /** Topics to consume. */
@@ -23,6 +25,8 @@ public class ConsumerProperties {
     private Duration inboxRetention = Duration.ofDays(14);
 
     public boolean isEnabled() { return enabled; }
+    public boolean isListenersEnabled() { return listenersEnabled; }
+    public void setListenersEnabled(boolean listenersEnabled) { this.listenersEnabled = listenersEnabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
