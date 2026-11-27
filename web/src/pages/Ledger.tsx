@@ -22,7 +22,7 @@ export function Ledger() {
     try {
       const [a, e, t] = await Promise.all([
         api<Account[]>('/ledger/accounts'),
-        api<JournalEntry[]>('/ledger/entries?limit=12'),
+        api<JournalEntry[]>('/ledger/entries?limit=6'),
         api<TrialBalance[]>('/ledger/trial-balance'),
       ]);
       setAccounts(a);

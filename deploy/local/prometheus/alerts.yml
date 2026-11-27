@@ -1,4 +1,4 @@
-# Alerts on symptoms that matter to money, not on CPU. Each one has a runbook entry in docs/guide.
+# Alerts on symptoms that matter to money, not on CPU. Troubleshooting notes are in deploy/k3s/README.md.
 groups:
   - name: ledgerflow-correctness
     rules:
@@ -46,7 +46,7 @@ groups:
       - alert: CompensationRateHigh
         expr: |
           sum(rate(ledgerflow_saga_compensations_total[10m]))
-            / clamp_min(sum(rate(ledgerflow_orders_created_total[10m])), 0.001) > 0.2
+            / clamp_min(sum(rate(ledgerflow_orders_placed_total[10m])), 0.001) > 0.2
         for: 10m
         labels: { severity: warn }
         annotations:

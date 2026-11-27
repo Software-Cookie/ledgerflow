@@ -1,0 +1,26 @@
+{
+  "orders" : 200,
+  "placedSeconds" : 44.232,
+  "allFinalSeconds" : 52.664,
+  "byStatus" : {
+    "confirmed" : 198,
+    "cancelled" : 2
+  },
+  "sagaMillis" : {
+    "p50" : 46441.0,
+    "p95" : 48078.0,
+    "p99" : 48987.0,
+    "max" : 49348.232000
+  },
+  "sagaRetries" : 378,
+  "doubleCharges" : 0,
+  "providerTimeoutsSurvived" : 205,
+  "reconciliationStatus" : "OK",
+  "discrepancies" : 0,
+  "trialBalance" : [ {
+    "currency" : "USD",
+    "debits" : 1032598,
+    "credits" : 1032598
+  } ],
+  "measuredAt" : "2026-10-29T16:30:18.349610300Z"
+}

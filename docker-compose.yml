@@ -93,7 +93,7 @@ services:
   prometheus:
     image: prom/prometheus:v3.13.5
     command:
-      - --config.file=/etc/prometheus/prometheus.yml
+      - --config.file=/etc/prometheus/${PROMETHEUS_CONFIG:-prometheus.yml}
       - --web.enable-lifecycle
     volumes:
       - ./deploy/local/prometheus:/etc/prometheus:ro

@@ -1,0 +1,18 @@
+LedgerFlow {{ .Chart.AppVersion }} installed in namespace {{ .Release.Namespace }}.
+
+Watch the pods come up (JVM start on ARM takes ~60 s):
+  kubectl -n {{ .Release.Namespace }} get pods -w
+
+{{- if .Values.ingress.enabled }}
+Console:   https://{{ .Values.ingress.host }}          (alice/password, admin/admin - change them!)
+API:       https://{{ .Values.ingress.host }}/api
+Grafana:   https://{{ .Values.ingress.grafanaHost }}   (admin / secret GF_SECURITY_ADMIN_PASSWORD)
+Jaeger:    https://{{ .Values.ingress.jaegerHost }}    (basic auth)
+{{- else }}
+No ingress. Port-forward instead:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ .Release.Name }}-web 3000:8080
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ .Release.Name }}-grafana 3001:3000
+{{- end }}
+
+Prove the guarantees after a chaos run:
+  ./chaos/k8s-chaos.sh {{ .Release.Namespace }} 600

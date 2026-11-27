@@ -20,7 +20,6 @@ out/
 # Node / web
 node_modules/
 web/dist/
-docs/guide/.build/
 
 # OS
 .DS_Store

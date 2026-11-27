@@ -35,7 +35,8 @@ a:hover { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 /* ---------------------------------------------------------------- shell */
-.shell { display: grid; grid-template-columns: var(--rail) 1fr; min-height: 100%; }
+/* the rail colour is painted by the shell, so it reaches the bottom of long pages */
+.shell { display: grid; grid-template-columns: var(--rail) 1fr; min-height: 100%; background: linear-gradient(to right, var(--ink) var(--rail), var(--paper) var(--rail)); }
 .rail {
   background: var(--ink);
   color: #c9ced8;
@@ -180,7 +181,7 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .track-legend i.back { border-top: 3px dashed var(--ink); }
 
 .timeline { list-style: none; margin: 0; padding: 0; display: grid; }
-.timeline li { display: grid; grid-template-columns: 76px 150px 1fr; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 13.5px; }
+.timeline li { display: grid; grid-template-columns: 70px 160px 1fr; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 13.5px; }
 .timeline .act { font-weight: 650; }
 .timeline .act.comp { color: var(--ink); text-decoration: underline dashed; text-underline-offset: 3px; }
 .timeline .act.fwd { color: var(--blue); }
@@ -188,7 +189,7 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 
 /* ---------------------------------------------------------------- ledger */
 .tbal { display: flex; gap: 40px; flex-wrap: wrap; }
-.tbal div { display: grid; }
+.tbal div { display: grid; justify-items: start; gap: 4px; }
 .tbal strong { font-size: 24px; font-weight: 750; letter-spacing: -0.02em; }
 .entry { border: 1px solid var(--rule); border-radius: var(--radius-m); padding: 14px 16px; }
 .entry header { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
@@ -224,7 +225,7 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .demo-users button { justify-content: space-between; }
 
 @media (max-width: 960px) {
-  .shell { grid-template-columns: 1fr; }
+  .shell { grid-template-columns: 1fr; background: var(--paper); }
   .rail { position: static; height: auto; flex-direction: row; flex-wrap: wrap; padding: 12px 16px; }
   .rail .group, .brand { display: none; }
   .rail .who { margin: 0; border: 0; padding: 0 0 0 8px; display: flex; gap: 10px; align-items: center; }

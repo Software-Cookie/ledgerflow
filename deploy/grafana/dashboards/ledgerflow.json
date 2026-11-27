@@ -30,7 +30,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(ledgerflow_orders_created_total[5m])) * 60",
+          "expr": "sum(rate(ledgerflow_orders_placed_total[5m])) * 60",
           "legendFormat": "Orders / min",
           "datasource": {
             "type": "prometheus",

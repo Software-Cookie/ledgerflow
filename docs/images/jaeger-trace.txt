@@ -1,0 +1,1 @@
+aa80a163f6c4afb2436512b7be5a4eb0 services=notification-service,inventory-service,payment-service,ledger-service,order-service,query-service,api-gateway

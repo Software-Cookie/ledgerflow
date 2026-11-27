@@ -97,9 +97,9 @@ export function SagaTrack({ saga }: { saga: Saga }) {
                 <path d="M0 0 L10 5 L0 10 z" fill="#0f1218" />
               </marker>
             </defs>
-            <path d={`M${X0 + GAP * backFrom} ${Y + 14} C ${X0 + GAP * backFrom} ${YB}, ${X0 + GAP * backFrom} ${YB}, ${X0 + GAP * backFrom - 30} ${YB}`}
+            <path d={`M${X0 + GAP * backFrom} ${Y + 44} C ${X0 + GAP * backFrom} ${YB}, ${X0 + GAP * backFrom} ${YB}, ${X0 + GAP * backFrom - 30} ${YB}`}
               stroke="#0f1218" strokeWidth={2} strokeDasharray="6 5" fill="none" />
-            <line x1={X0 + GAP * backFrom - 30} y1={YB} x2={X0 + GAP * backTo + 4} y2={YB} stroke="#0f1218" strokeWidth={2}
+            <line x1={X0 + GAP * backFrom - 30} y1={YB} x2={X0 + GAP * backTo + 16} y2={YB} stroke="#0f1218" strokeWidth={2}
               strokeDasharray="6 5" markerEnd={`url(#arrow-${saga.id})`} />
             {undoIdx.map((i) => {
               const s = steps[i];

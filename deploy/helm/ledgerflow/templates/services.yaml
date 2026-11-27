@@ -1,0 +1,181 @@
+{{- $root := . }}
+{{- range $name, $svc := .Values.services }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $root.Release.Name }}-{{ $name }}
+  labels:
+    {{- include "lf.labels" $root | nindent 4 }}
+    app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/component: service
+spec:
+  {{- if not $svc.hpa.enabled }}
+  replicas: {{ $svc.replicas }}
+  {{- end }}
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }   # never below capacity during a deploy
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name }}
+  template:
+    metadata:
+      labels:
+        {{- include "lf.labels" $root | nindent 8 }}
+        app.kubernetes.io/name: {{ $name }}
+        app.kubernetes.io/component: service
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "{{ $svc.port }}"
+        prometheus.io/path: /actuator/prometheus
+    spec:
+      {{- with $root.Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: app
+          image: {{ include "lf.image" (dict "root" $root "name" $name) }}
+          imagePullPolicy: {{ $root.Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ $svc.port }}
+          env:
+            - name: SERVER_PORT
+              value: "{{ $svc.port }}"
+            - name: JAVA_OPTS
+              value: {{ $root.Values.javaOpts | quote }}
+            - name: OTEL_SERVICE_NAME
+              value: {{ $name }}
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://{{ $root.Release.Name }}-jaeger:4318
+            - name: KAFKA_BOOTSTRAP
+              value: {{ $root.Release.Name }}-redpanda:9092
+            - name: SCHEMA_REGISTRY_URL
+              value: http://{{ $root.Release.Name }}-redpanda:8081
+            {{- if $svc.db }}
+            - name: DB_HOST
+              value: {{ $root.Release.Name }}-postgres
+            - name: DB_NAME
+              value: {{ $svc.db }}
+            - name: DB_USER
+              value: ledgerflow
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ include "lf.secretName" $root }}, key: DB_PASSWORD } }
+            {{- end }}
+            {{- if eq $name "api-gateway" }}
+            - name: REDIS_HOST
+              value: {{ $root.Release.Name }}-redis
+            - name: LEDGERFLOW_GATEWAY_JWT_SECRET
+              valueFrom: { secretKeyRef: { name: {{ include "lf.secretName" $root }}, key: LEDGERFLOW_GATEWAY_JWT_SECRET } }
+            {{- range $other := list "order" "inventory" "payment" "ledger" "notification" "query" }}
+            - name: {{ upper $other }}_SERVICE_URL
+              value: {{ include "lf.svcUrl" (dict "root" $root "name" (printf "%s-service" $other)) }}
+            {{- end }}
+            {{- end }}
+            {{- if eq $name "payment-service" }}
+            - name: PAYMENT_WEBHOOK_URL
+              value: http://{{ $root.Release.Name }}-payment-service:{{ $svc.port }}/webhooks/provider
+            - name: PAYMENT_WEBHOOK_SECRET
+              valueFrom: { secretKeyRef: { name: {{ include "lf.secretName" $root }}, key: PAYMENT_WEBHOOK_SECRET } }
+            {{- end }}
+            {{- if eq $name "ledger-service" }}
+            - name: ORDER_SERVICE_URL
+              value: {{ include "lf.svcUrl" (dict "root" $root "name" "order-service") }}
+            - name: PAYMENT_SERVICE_URL
+              value: {{ include "lf.svcUrl" (dict "root" $root "name" "payment-service") }}
+            {{- end }}
+            {{- if eq $name "notification-service" }}
+            # Empty mail.host means the in-cluster Mailpit test inbox; set it to a real SMTP relay for production.
+            - name: MAIL_HOST
+              value: {{ $root.Values.mail.host | default (printf "%s-mailpit" $root.Release.Name) | quote }}
+            - name: MAIL_PORT
+              value: {{ $root.Values.mail.port | default 1025 | quote }}
+            {{- end }}
+            {{- range $k, $v := $root.Values.commonEnv }}
+            - name: {{ $k }}
+              value: {{ $v | quote }}
+            {{- end }}
+            {{- range $k, $v := $svc.env }}
+            - name: {{ $k }}
+              value: {{ $v | quote }}
+            {{- end }}
+          {{- with $svc.envFromSecrets }}
+          # Extra settings kept in Secrets you create yourself (real users for the gateway, SMTP login, ...).
+          envFrom:
+            {{- range . }}
+            - secretRef: { name: {{ . }} }
+            {{- end }}
+          {{- end }}
+          resources: {{- toYaml $svc.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          # JVM start on a small ARM core can take a while: the startup probe holds off the other two.
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: http }
+            periodSeconds: 5
+            failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $root.Release.Name }}-{{ $name }}
+  labels:
+    {{- include "lf.labels" $root | nindent 4 }}
+    app.kubernetes.io/name: {{ $name }}
+spec:
+  selector:
+    app.kubernetes.io/name: {{ $name }}
+  ports:
+    - name: http
+      port: {{ $svc.port }}
+      targetPort: http
+{{- if $svc.hpa.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ $root.Release.Name }}-{{ $name }}
+  labels: {{- include "lf.labels" $root | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ $root.Release.Name }}-{{ $name }}
+  minReplicas: {{ $svc.hpa.minReplicas }}
+  maxReplicas: {{ $svc.hpa.maxReplicas }}   # consumers beyond the partition count (6) would sit idle
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: {{ $svc.hpa.targetCPU }} }
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+{{- end }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $root.Release.Name }}-{{ $name }}
+  labels: {{- include "lf.labels" $root | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name }}
+{{- end }}

@@ -1,0 +1,187 @@
+{{- if .Values.web.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-web
+  labels: {{- include "lf.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: web }
+  template:
+    metadata:
+      labels:
+        {{- include "lf.labels" . | nindent 8 }}
+        app.kubernetes.io/name: web
+    spec:
+      containers:
+        - name: web
+          image: {{ include "lf.image" (dict "root" . "name" "web") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - { name: GATEWAY_URL, value: "http://{{ .Release.Name }}-api-gateway:8080" }
+          ports: [{ name: http, containerPort: 8080 }]
+          readinessProbe:
+            httpGet: { path: /, port: http }
+          resources: {{- toYaml .Values.web.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-web
+  labels: {{- include "lf.labels" . | nindent 4 }}
+spec:
+  selector: { app.kubernetes.io/name: web }
+  ports: [{ name: http, port: 8080 }]
+{{- end }}
+{{- if .Values.ingress.enabled }}
+---
+# Only three things are public: the console (+ /api through the gateway), Grafana (its own login) and Jaeger
+# (behind Traefik basic auth). Services, Redpanda, Postgres and /internal/** endpoints are cluster-only.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .Release.Name }}-app
+  labels: {{- include "lf.labels" . | nindent 4 }}
+  annotations:
+    {{- if .Values.ingress.tls }}
+    cert-manager.io/cluster-issuer: {{ .Values.ingress.clusterIssuer }}
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    {{- end }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  {{- if .Values.ingress.tls }}
+  tls:
+    - hosts: [{{ .Values.ingress.host }}, {{ .Values.ingress.grafanaHost }}]
+      secretName: {{ .Release.Name }}-tls
+  {{- end }}
+  rules:
+    - host: {{ .Values.ingress.host }}
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend: { service: { name: {{ .Release.Name }}-api-gateway, port: { number: 8080 } } }
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: {{ .Release.Name }}-web, port: { number: 8080 } } }
+    {{- if .Values.observability.enabled }}
+    - host: {{ .Values.ingress.grafanaHost }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: {{ .Release.Name }}-grafana, port: { number: 3000 } } }
+    {{- end }}
+{{- if and .Values.observability.enabled .Values.ingress.jaegerBasicAuth }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ .Release.Name }}-jaeger-auth
+  labels: {{- include "lf.labels" . | nindent 4 }}
+type: Opaque
+stringData:
+  users: {{ .Values.ingress.jaegerBasicAuth | quote }}
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: {{ .Release.Name }}-jaeger-auth
+  labels: {{- include "lf.labels" . | nindent 4 }}
+spec:
+  basicAuth:
+    secret: {{ .Release.Name }}-jaeger-auth
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .Release.Name }}-jaeger
+  labels: {{- include "lf.labels" . | nindent 4 }}
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: {{ .Release.Namespace }}-{{ .Release.Name }}-jaeger-auth@kubernetescrd
+    {{- if .Values.ingress.tls }}
+    cert-manager.io/cluster-issuer: {{ .Values.ingress.clusterIssuer }}
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    {{- end }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  {{- if .Values.ingress.tls }}
+  tls:
+    - hosts: [{{ .Values.ingress.jaegerHost }}]
+      secretName: {{ .Release.Name }}-jaeger-tls
+  {{- end }}
+  rules:
+    - host: {{ .Values.ingress.jaegerHost }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: {{ .Release.Name }}-jaeger, port: { number: 16686 } } }
+{{- end }}
+{{- end }}
+{{- if .Values.certManager.createIssuer }}
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-prod
+  labels: {{- include "lf.labels" . | nindent 4 }}
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    email: {{ .Values.certManager.email }}
+    privateKeySecretRef: { name: letsencrypt-prod-key }
+    solvers:
+      - http01: { ingress: { ingressClassName: traefik } }
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-staging
+  labels: {{- include "lf.labels" . | nindent 4 }}
+spec:
+  acme:
+    server: https://acme-staging-v02.api.letsencrypt.org/directory
+    email: {{ .Values.certManager.email }}
+    privateKeySecretRef: { name: letsencrypt-staging-key }
+    solvers:
+      - http01: { ingress: { ingressClassName: traefik } }
+{{- end }}
+{{- if .Values.networkPolicy.enabled }}
+---
+# Default deny for ingress traffic into the namespace, except: pods of this namespace talking to each other,
+# and the Traefik ingress controller (kube-system) reaching the public entry points.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-same-namespace
+  labels: {{- include "lf.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-from-ingress
+  labels: {{- include "lf.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchExpressions:
+      - { key: app.kubernetes.io/name, operator: In, values: [web, api-gateway, grafana, jaeger] }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+{{- end }}

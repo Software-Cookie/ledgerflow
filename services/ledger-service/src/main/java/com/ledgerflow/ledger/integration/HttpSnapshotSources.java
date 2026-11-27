@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * Pulls snapshots over internal HTTP. Fine for a demo-sized dataset; at scale the same checks would run in a
- * warehouse fed by CDC (see docs/adr/ADR-007).
+ * warehouse fed by CDC (see docs/adr/ADR-001).
  */
 @Component
 public class HttpSnapshotSources implements SnapshotSources.Orders, SnapshotSources.Payments {

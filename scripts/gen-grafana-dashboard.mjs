@@ -21,7 +21,7 @@ const ts = (title, targets, x, y, unit = 'short', w = 12) => panel(title, 'times
 const bad = { mode: 'absolute', steps: [{ color: BLUE, value: null }, { color: INK, value: 1 }] };
 
 const panels = [
-  stat('Orders / min', 'sum(rate(ledgerflow_orders_created_total[5m])) * 60', 0, 0),
+  stat('Orders / min', 'sum(rate(ledgerflow_orders_placed_total[5m])) * 60', 0, 0),
   stat('p95 saga (s)', 'histogram_quantile(0.95, sum by (le) (rate(ledgerflow_saga_duration_seconds_bucket{outcome="completed"}[5m])))', 4, 0, 's'),
   stat('Compensations / min', 'sum(rate(ledgerflow_saga_compensations_total[5m])) * 60', 8, 0),
   stat('Reconciliation discrepancies', 'max(ledgerflow_reconciliation_discrepancies) or vector(0)', 12, 0, 'short', bad),

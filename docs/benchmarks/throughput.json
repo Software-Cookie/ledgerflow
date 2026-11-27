@@ -1,0 +1,25 @@
+{
+  "orders" : 400,
+  "clientConcurrency" : 32,
+  "wallSeconds" : 21.807,
+  "ordersPerSecondEndToEnd" : 18.8,
+  "sagaMillisP50" : 13975.0,
+  "sagaMillisP95" : 16623.0,
+  "sagaMillisP99" : 17053.0,
+  "placeOrderHttpMillisP50" : 558,
+  "placeOrderHttpMillisP95" : 1036,
+  "stepMillis" : [ {
+    "step" : "RESERVE_STOCK",
+    "p50" : 6587.0,
+    "p95" : 8820.0
+  }, {
+    "step" : "CHARGE_PAYMENT",
+    "p50" : 4402.0,
+    "p95" : 5902.0
+  }, {
+    "step" : "POST_LEDGER",
+    "p50" : 2819.0,
+    "p95" : 4979.0
+  } ],
+  "measuredAt" : "2026-10-29T16:30:40.224917600Z"
+}

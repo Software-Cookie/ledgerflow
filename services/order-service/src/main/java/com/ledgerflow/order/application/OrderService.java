@@ -74,7 +74,7 @@ public class OrderService {
                 cmd.currency(), cmd.items(), clock.instant()));
         SagaInstance saga = orchestrator.start(OrderSagas.FULFILLMENT, order.getId().toString());
         events.statusChanged(order, new Order.Transition(null, OrderStatus.PENDING), saga.getId().toString());
-        meters.counter("ledgerflow.orders.created", "currency", order.getCurrency()).increment();
+        meters.counter("ledgerflow.orders.placed", "currency", order.getCurrency()).increment();
         return new Placed(order, true);
     }
 

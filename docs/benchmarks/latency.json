@@ -1,0 +1,8 @@
+{
+  "sagaMillisP50" : 273.0,
+  "sagaMillisP95" : 303.0,
+  "sagaMillisMin" : 245,
+  "orders" : 30,
+  "mode" : "sequential, one order in flight",
+  "measuredAt" : "2026-10-29T16:34:03.102263100Z"
+}

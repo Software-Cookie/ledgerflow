@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, type Account, type DeadLetter, type ProviderSettings } from '../api';
-import { timeAgo } from '../money';
+import { formatMoney, timeAgo } from '../money';
 
 interface Stats {
   orders: Record<string, number>;
@@ -129,7 +129,7 @@ export function Operations() {
             {merchants.map((a) => (
               <tr key={a.code}>
                 <td>{a.code}</td>
-                <td className="num">{(a.balanceMinor / 100).toFixed(2)} {a.currency}</td>
+                <td className="num">{formatMoney(a.balanceMinor, a.currency)}</td>
                 <td className="num">
                   <button className={a.status === 'FROZEN' ? 'primary' : 'ghost'} onClick={() => toggleFreeze(a)}>
                     {a.status === 'FROZEN' ? 'Unfreeze' : 'Freeze'}
