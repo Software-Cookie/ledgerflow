@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1280 320" width="1280" height="320" role="img" aria-label="LedgerFlow: Payments that never lose an event or charge anyone twice" font-family="'Segoe UI', Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif">
+<title>LedgerFlow: Payments that never lose an event or charge anyone twice</title>
+<style>
+  
+  .tb{transform-box:fill-box;transform-origin:center}
+  .rise{animation:rise 2.4s ease-in-out infinite}@keyframes rise{50%{transform:translateY(-5px)}}
+  .pop{animation:pop .9s cubic-bezier(.2,.9,.25,1.2) both;transform-box:fill-box;transform-origin:center}
+  .float{animation:float 6s ease-in-out 1s infinite}
+  .up{animation:up .8s cubic-bezier(.2,.8,.2,1) both}
+  .grow{animation:grow .9s cubic-bezier(.2,.8,.2,1) .55s both;transform-box:fill-box;transform-origin:left center}
+  .sheen{animation:sheen 7s ease-in-out 1.4s infinite}
+  .drift{animation:drift 12s ease-in-out infinite alternate}
+  .drift2{animation:drift 15s ease-in-out infinite alternate-reverse}
+  @keyframes pop{from{opacity:0;transform:scale(.55) rotate(-8deg)}to{opacity:1;transform:none}}
+  @keyframes float{50%{transform:translateY(-7px)}}
+  @keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  @keyframes sheen{0%{transform:skewX(-18deg) translateX(0)}45%,100%{transform:skewX(-18deg) translateX(2000px)}}
+  @keyframes drift{to{transform:translate(-60px,25px)}}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important}}
+</style>
+<defs>
+    <linearGradient id="bg-ledgerflow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b0e14"/><stop offset="1" stop-color="#1a2340"/></linearGradient>
+    <linearGradient id="ac-ledgerflow" x1="0" x2="1"><stop offset="0" stop-color="#4f7df0"/><stop offset="1" stop-color="#34d399"/></linearGradient>
+    <linearGradient id="sh-ledgerflow" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".09"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <pattern id="dots-ledgerflow" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#fff" fill-opacity=".09"/></pattern>
+    <filter id="blur-ledgerflow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="55"/></filter>
+    <filter id="shadow-ledgerflow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity=".35"/></filter>
+    <clipPath id="card-ledgerflow"><rect width="1280" height="320" rx="28"/></clipPath><linearGradient id="t-ledgerflow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f2738"/><stop offset="1" stop-color="#0f1218"/></linearGradient></defs>
+
+    <g clip-path="url(#card-ledgerflow)">
+      <rect width="1280" height="320" fill="url(#bg-ledgerflow)"/>
+      <rect width="1280" height="320" fill="url(#dots-ledgerflow)"/>
+      <g filter="url(#blur-ledgerflow)">
+        <circle class="drift" cx="1110" cy="48" r="176" fill="#4f7df0" fill-opacity=".38"/>
+        <circle class="drift2" cx="860" cy="336" r="144" fill="#34d399" fill-opacity=".2"/>
+      </g>
+      <rect class="sheen" x="-420" y="-40" width="260" height="400" fill="url(#sh-ledgerflow)" transform="skewX(-18)"/>
+    </g>
+    <rect x=".75" y=".75" width="1278.5" height="318.5" rx="27.5" fill="none" stroke="#fff" stroke-opacity="0.12" stroke-width="1.5"/>
+<g transform="translate(76 70)"><g class="pop"><g class="float" filter="url(#shadow-ledgerflow)"><g transform="scale(1.8)"><rect width="100" height="100" rx="24" fill="url(#t-ledgerflow)"/><rect x=".75" y=".75" width="98.5" height="98.5" rx="23.5" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.5"/>
+      <path d="M28 24v52h46" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="rise" d="M44 58l14-14 14 14" stroke="#4f7df0" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></g></g></g>
+<text class="up" style="animation-delay:.25s" x="306" y="150" font-size="68" font-weight="800" fill="#fff" letter-spacing="-1">LedgerFlow</text>
+<rect class="grow" x="309" y="168" width="110" height="6" rx="3" fill="url(#ac-ledgerflow)"/>
+<text class="up" style="animation-delay:.6s" x="308" y="215" font-size="25" fill="#fff" fill-opacity=".8">Payments that never lose an event or charge anyone twice</text>
+<g class="up" style="animation-delay:0.95s">
+      <rect x="308" y="240" width="87" height="34" rx="17" fill="#fff" fill-opacity=".08" stroke="#fff" stroke-opacity=".2"/>
+      <circle cx="322.25" cy="257" r="3.3" fill="#4f7df0"/>
+      <text x="329.75" y="262.4" font-size="15" font-weight="600" fill="#fff" fill-opacity=".9">Java 21</text></g><g class="up" style="animation-delay:1.07s">
+      <rect x="407" y="240" width="121" height="34" rx="17" fill="#fff" fill-opacity=".08" stroke="#fff" stroke-opacity=".2"/>
+      <circle cx="421.25" cy="257" r="3.3" fill="#34d399"/>
+      <text x="428.75" y="262.4" font-size="15" font-weight="600" fill="#fff" fill-opacity=".9">Spring Boot</text></g><g class="up" style="animation-delay:1.19s">
+      <rect x="540" y="240" width="163" height="34" rx="17" fill="#fff" fill-opacity=".08" stroke="#fff" stroke-opacity=".2"/>
+      <circle cx="554.25" cy="257" r="3.3" fill="#4f7df0"/>
+      <text x="561.75" y="262.4" font-size="15" font-weight="600" fill="#fff" fill-opacity=".9">Kafka (Redpanda)</text></g><g class="up" style="animation-delay:1.31s">
+      <rect x="715" y="240" width="113" height="34" rx="17" fill="#fff" fill-opacity=".08" stroke="#fff" stroke-opacity=".2"/>
+      <circle cx="729.25" cy="257" r="3.3" fill="#34d399"/>
+      <text x="736.75" y="262.4" font-size="15" font-weight="600" fill="#fff" fill-opacity=".9">PostgreSQL</text></g><g class="up" style="animation-delay:1.43s">
+      <rect x="840" y="240" width="54" height="34" rx="17" fill="#fff" fill-opacity=".08" stroke="#fff" stroke-opacity=".2"/>
+      <circle cx="854.25" cy="257" r="3.3" fill="#4f7df0"/>
+      <text x="861.75" y="262.4" font-size="15" font-weight="600" fill="#fff" fill-opacity=".9">k3s</text></g>
+</svg>

@@ -1,24 +1,26 @@
-# LedgerFlow
+<div align="center">
+
+<img src=".github/assets/banner.svg" alt="LedgerFlow: payments that never lose an event or charge anyone twice" width="100%">
+
+<br>
+
+[![CI](https://img.shields.io/github/actions/workflow/status/Software-Cookie/ledgerflow/ci.yml?branch=main&style=for-the-badge&label=CI&logo=githubactions&logoColor=white)](https://github.com/Software-Cookie/ledgerflow/actions/workflows/ci.yml)
+![Java 21](https://img.shields.io/badge/Java_21-0f1218?style=for-the-badge&logo=openjdk&logoColor=white)
+![Spring Boot 3.5](https://img.shields.io/badge/Spring_Boot_3.5-0f1218?style=for-the-badge&logo=springboot&logoColor=6DB33F)
+![Kafka (Redpanda)](https://img.shields.io/badge/Kafka_(Redpanda)-0f1218?style=for-the-badge&logo=apachekafka&logoColor=white)
+![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL_16-0f1218?style=for-the-badge&logo=postgresql&logoColor=4169E1)
+![k3s](https://img.shields.io/badge/k3s-0f1218?style=for-the-badge&logo=k3s&logoColor=FFC61C)
+
+**[What it does](#what-ledgerflow-does) · [Guarantees](#what-it-guarantees) · [Results](#measured-results) · [Getting started](#getting-started) · [Tests](#running-the-tests) · [Deploy](#deploying-to-a-server)**
+
+</div>
+
+<br>
 
 A payments backend for online shops that keeps orders, payments and accounting correct, even when servers crash in
 the middle of a payment.
 
 ![An order moving through its steps in the LedgerFlow console](docs/images/console-order-confirmed.png)
-
-## Contents
-
-- [What LedgerFlow does](#what-ledgerflow-does)
-- [Who it is for](#who-it-is-for)
-- [Features](#features)
-- [What it guarantees](#what-it-guarantees)
-- [Measured results](#measured-results)
-- [Getting started](#getting-started)
-- [Running the tests](#running-the-tests)
-- [Deploying to a server](#deploying-to-a-server)
-- [Before you go live](#before-you-go-live)
-- [Project structure](#project-structure)
-- [Technology](#technology)
-- [Further reading](#further-reading)
 
 ## What LedgerFlow does
 
@@ -135,6 +137,13 @@ These are laptop numbers. To find the capacity of your own server, run the load 
 - Docker Desktop
 - Node 20, only if you want to work on the web console
 
+### Get the code
+
+```bash
+git clone https://github.com/Software-Cookie/ledgerflow.git
+cd ledgerflow
+```
+
 ### Start everything
 
 Windows (PowerShell):
@@ -226,3 +235,10 @@ Grafana and k3s.
 - [Architecture](docs/architecture.md): the services, the order and refund flows, and how messages are delivered
   reliably.
 - [Design decisions](docs/adr): fourteen short records explaining why the system is built the way it is.
+
+
+<div align="center">
+<br>
+<img src=".github/assets/footer.svg" width="100%" alt="">
+<sub>Built by <a href="https://github.com/Software-Cookie">Sivaprasad Pearlapaati</a> · <a href="https://sivaprasad.live">sivaprasad.live</a></sub>
+</div>
